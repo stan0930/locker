@@ -4,7 +4,9 @@ idf_component_register(SRCS
                         "./Int/Int_WTN6170.c"
                         "./Int/Int_SC12B.c"
                         "./Int/Int_WS2812.c"
+                        "./Dri/Dri_NVS.c"
                        INCLUDE_DIRS 
                         "."
                         "./Int"
+                        "./Dri"
                        )   
