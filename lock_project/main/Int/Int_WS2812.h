@@ -13,6 +13,17 @@
 #define LED_STRIP_MEMORY_BLOCK_WORDS 0
 //没有使用DMA
 #define LED_STRIP_USE_DMA 0
+
+//三色素数组对外暴漏
+extern uint8_t black[3] ;
+extern uint8_t white[3] ;
+extern uint8_t red[3]   ;
+extern uint8_t green[3] ;
+extern uint8_t blue[3]  ;
+extern uint8_t cyan[3]  ;
+extern uint8_t purple[3];
+
+
 //1.WS2812初始化方法
 void Int_WS2812_Init(void);
 

@@ -4,7 +4,7 @@ static char *TAG = "Int_SC12B";
 
 
 //用户是否按下按键的标志
-static bool is_key_down = false;
+static bool is_key_down = false;//中断的标志位
 
 //读取数据方法
 static uint8_t Int_SC12B_ReadByte(uint8_t reg_addr);
