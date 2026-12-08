@@ -1,13 +1,22 @@
 #include <stdio.h>
 #include "Int_BDR6120.h"
 #include "Int_WTN6170.h"
+#include "driver/i2c.h"
+#include "Int_SC12B.h"
+#include "esp_log.h"
+static const char *TAG = "main";
+
+
 void app_main(void)
 {
-    Int_WTN6170_Init();
-    Int_WTN6170_SendByte(0xF3);//连码
-    Int_WTN6170_SendByte(93);//卡片已注册
-    Int_WTN6170_SendByte(0xF3);
-    Int_WTN6170_SendByte(11);//水滴音效
-    Int_WTN6170_SendByte(0xF3);
-    Int_WTN6170_SendByte(14);//门铃音效
+    Int_SC12B_Init();
+    while(1)
+    {
+        KEY_NUMBER_T key_number = Int_SC12B_GetKeyNumber();
+        if(key_number != KEY_NO)
+        {
+            ESP_LOGE(TAG, "key_number: %d", key_number);
+        }
+        vTaskDelay(100);//100ms执行一次，避免占用CPU资源
+    }
 }
