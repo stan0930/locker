@@ -31,3 +31,28 @@ esp_err_t Dri_NVS_ReadStr(char * key, char buf[],size_t buf_len){
     esp_err_t ret = nvs_get_str(nvs_handle1, key, buf, &buf_len);
     return ret;
 }
+
+esp_err_t Dri_NVS_WriteU8(char * key, uint8_t val){
+    esp_err_t ret = nvs_set_u8(nvs_handle1, key, val);
+    return ret;
+}
+
+esp_err_t Dri_NVS_ReadU8(char * key, uint8_t *out_val){
+    esp_err_t ret = nvs_get_u8(nvs_handle1, key, out_val);
+    return ret;
+}
+
+esp_err_t Dri_NVS_Delete(char * key){
+    esp_err_t ret = nvs_erase_key(nvs_handle1, key);
+    return ret;
+}
+
+esp_err_t Dri_NVS_DeleteAll(void){
+    esp_err_t ret = nvs_erase_all(nvs_handle1);
+    return ret;
+}
+
+esp_err_t Dri_NVS_FindPassword(char * key){
+    esp_err_t ret = nvs_find_key(nvs_handle1, key, NULL);
+    return ret;
+}

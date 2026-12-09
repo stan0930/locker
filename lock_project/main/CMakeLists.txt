@@ -5,8 +5,10 @@ idf_component_register(SRCS
                         "./Int/Int_SC12B.c"
                         "./Int/Int_WS2812.c"
                         "./Dri/Dri_NVS.c"
+                        "./App/App_main.c"
                        INCLUDE_DIRS 
                         "."
                         "./Int"
                         "./Dri"
+                        "./App"
                        )   
