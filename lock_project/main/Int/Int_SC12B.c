@@ -15,7 +15,7 @@ static void Int_SC12B_WriteByte(uint8_t reg_addr, uint8_t reg_data);
 void  gpio_isr_handler(void *arg){
     //ESP_LOGI/W/E/D/I/F 不能在中断服务程序中使用，否则会导致中断服务程序执行时间过长，导致中断服务程序被其他中断服务程序抢占
     //ESP_LOGW(TAG, "gpio_isr_handler");
-    ESP_DRAM_LOGW(TAG, "gpio_isr_handler");
+    // ESP_DRAM_LOGW(TAG, "gpio_isr_handler");
     is_key_down = true;
 }
 
@@ -55,6 +55,10 @@ void Int_SC12B_Init(void)
     //设置中断服务程序
     gpio_isr_handler_add(SC12B_INT, gpio_isr_handler, NULL);
 
+    //调整一下按键灵敏度
+    Int_SC12B_WriteByte(0x00, 0x15);
+    Int_SC12B_WriteByte(0x01, 0x15);
+
     
 }
 
@@ -74,7 +78,7 @@ static void Int_SC12B_WriteByte(uint8_t reg_addr, uint8_t data){
 }
 
 KEY_NUMBER_T Int_SC12B_GetKeyNumber(void){
-    if(is_key_down){
+    if(is_key_down){//中断标志位为true，说明用户按下按键了
     uint8_t output1 = Int_SC12B_ReadByte(0x08);
     uint8_t output2 = Int_SC12B_ReadByte(0x09);
     KEY_NUMBER_T key_number = KEY_NO;

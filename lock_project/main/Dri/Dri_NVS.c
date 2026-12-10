@@ -23,6 +23,9 @@ void Dri_NVS_Init(void){
 esp_err_t Dri_NVS_WriteStr(char * key, char * val){
     //1.写入字符串
     esp_err_t ret = nvs_set_str(nvs_handle1, key, val);
+    if(ret == ESP_OK){
+        ret = nvs_commit(nvs_handle1);
+    }
     return ret;
 }
 
@@ -44,6 +47,9 @@ esp_err_t Dri_NVS_ReadU8(char * key, uint8_t *out_val){
 
 esp_err_t Dri_NVS_Delete(char * key){
     esp_err_t ret = nvs_erase_key(nvs_handle1, key);
+    if(ret == ESP_OK){
+        ret = nvs_commit(nvs_handle1);
+    }
     return ret;
 }
 

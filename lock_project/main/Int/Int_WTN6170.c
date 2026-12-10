@@ -35,7 +35,8 @@ void Int_WTN6170_SendByte(uint8_t byte){
             WTN_DATA_L;
             esp_rom_delay_us(600);
         }
-        WTN_DATA_H;//发送完成，拉高,下次通讯默认高电平
-        vTaskDelay(1);
     }
+
+    WTN_DATA_H;//发送完成，拉高,下次通讯默认高电平
+    vTaskDelay(3);//留出至少2ms的字节间隔
 }
