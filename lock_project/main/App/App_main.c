@@ -4,10 +4,19 @@ char first_buffer[50];
 char second_buffer[50];
 static const char *TAG = "App_main";
 
+extern TaskHandle_t task1;
+extern TaskHandle_t task2;
+
 //添加管理员密码方法
 static void App_main_AddAdminPassword(void);
 //删除管理员密码方法
 static void App_main_DeleteAdminPassword(void);
+//添加普通密码方法
+static void App_Main_AddUserPassword(void);
+//删除普通密码方法
+static void App_main_DeleteUserPassword(void);
+//根据用户输入的密码进行开门操作
+static void App_main_OpenDoor(char buf[]);
 
 //此函数功能：验证管理员身份，成功，失败
 static bool App_main_CheckAdmin(void);
@@ -22,6 +31,8 @@ void App_main_Init(void){
     Int_SC12B_Init();
     Int_WS2812_Init();
     Dri_NVS_Init();
+    Int_FPM383_Init();
+    
 }
 
 //2.获取用户按键输入的内容
@@ -118,16 +129,159 @@ void App_Main_Handler(char buf[]){
             App_main_DeleteAdminPassword();
         }else if(buf[0]=='1'&&buf[1]=='0'){
             //添加普通密码操作
-            ESP_LOGW(TAG,"添加普通密码功能待实现");
+            //1.先判断管理员是否存在，如果管理员不存在，语音提示，非法操作
+            //2.管理员存在，提示用户输入普通密码
+            //3.根据用户输入的密码与flash当中亦有的普通密码进行对比，
+            ESP_LOGI(TAG,"命令：添加普通密码");
+            App_Main_AddUserPassword();
         }else if(buf[0]=='1'&&buf[1]=='1'){
             //删除普通密码操作
-            ESP_LOGW(TAG,"删除普通密码功能待实现");
-        }else{
+            //1.先判断管理员是否存在，如果管理员不存在，语音提示，非法操作
+            //2.管理员存在，校验管理员身份，校验通过，提示用户输入普通密码，校验不通过，语音提示，校验失败，
+            //3.校验通过，提示用户输入普通密码，校验通过，删除普通密码，校验不通过，语音提示，校验失败，
+            ESP_LOGI(TAG,"命令：删除普通密码");
+            App_main_DeleteUserPassword();
+        }else if(buf[0]=='2'&&buf[1]=='0'){
+            //添加指纹操作
+            bool result = App_main_CheckAdmin();
+            if(result){
+                //通知任务添加指纹
+                xTaskNotify(task2,0x01,eSetValueWithoutOverwrite);
+            }
+            else{
+                //校验失败
+                sayWithoutInt();//连码
+                sayVerifyFail();
+            }
+        }else if (buf[0]=='2'&&buf[1]=='1')
+        {
+            //删除指纹操作
+            bool result = App_main_CheckAdmin();
+            if(result){
+                //通知任务删除指纹
+                xTaskNotify(task2,0x02,eSetValueWithoutOverwrite);
+            }
+            else{
+                //校验失败
+                sayWithoutInt();//连码
+                sayVerifyFail();
+            }
+        }else if(buf[0]=='9'&&buf[1]=='9'){
+            //清除指纹库
+            esp_err_t err = Int_FPM383_DeleteAllFinger();
+            if(err == ESP_OK){
+                sayWithoutInt();//连码
+                sayDelUserFingerprint();
+                sayWithoutInt();//连码
+                sayDelSucc();
+            }
+            else{
+                sayWithoutInt();//连码
+                sayDelFail();
+            }
+        }
+        
+        else{
             sayWithoutInt();//连码
             sayIllegalOperation();
         }
     }else{
-        ESP_LOGW(TAG,"密码开锁功能待实现");
+        //密码开锁操作
+        ESP_LOGI(TAG,"命令：密码开锁");
+        App_main_OpenDoor(buf);
+    }
+}
+
+void App_Main_finger_Handler(void){
+    //此任务：添加指纹，删除指纹，验证指纹
+
+    uint32_t val = 0;
+    //等待通知
+    xTaskNotifyWait(UINT32_MAX,UINT32_MAX,&val,0);
+
+    if(val !=0){
+        //添加指纹，删除指纹，用户的手指也会放上来，导致FPM383_Flag为1，刚添加完指纹马上走else，直接开门
+        gpio_intr_disable(FPM383_INT);
+
+        //添加指纹,删除指纹
+        if(val == 0x01){
+            ESP_LOGI(TAG,"添加指纹");
+            sayWithoutInt();//连码
+            sayPlaceFinger();
+            //添加延时
+            vTaskDelay(2000);
+
+            //用户将指纹放上来
+            uint16_t min_id = Int_FPM383_GetIndexTableGetMinID();
+            ESP_LOGE(TAG,"min_id = %d",min_id);
+            //注册指纹
+            esp_err_t err = Int_FPM383_RegisterFinger(min_id);
+            
+            if(err == ESP_OK){
+                sayWithoutInt();//连码
+                sayAddUserFingerprint();
+                sayWithoutInt();//连码
+                sayAddSucc();
+            }
+            else{
+                sayWithoutInt();//连码
+                sayAddUserFingerprint();
+                sayWithoutInt();//连码
+                sayAddFail();
+            }
+
+            //添加指纹完进入低功耗
+            //Int_FPM383_Sleep();
+            //软复位:整个程序重新执行FPM383重新初始化，重新进入低功耗
+            esp_restart();
+            
+            //添加指纹
+        }
+        else if(val == 0x02){
+            //删除指纹
+            sayWithoutInt();//连码
+            sayPlaceFinger();
+            //添加延时
+            vTaskDelay(2000);
+            //获取删除指纹的ID编号
+            uint8_t delID = Int_FPM383_getDelID();
+            esp_err_t err = Int_FPM383_DeleteFinger(delID);
+            if(err==ESP_OK){
+                sayWithoutInt();//连码
+                sayDelUserFingerprint();
+                sayWithoutInt();//连码
+                sayDelSucc();
+            }
+            else{
+                sayWithoutInt();//连码
+                sayDelFail();
+            }
+
+            //ESP软件复位
+            esp_restart();
+
+        }
+    }else{
+        //常驻任务，验证指纹
+        if(FPM383_Flag){
+            //清除标志位
+            FPM383_Flag = 0;
+            //验证指纹在指纹库中是否存在！
+            esp_err_t err = Int_FPM383_VerifyFinger();
+            if(err == ESP_OK){
+                //验证指纹成功，开门
+                Int_BDR6120_OpenLock();
+                sayWithoutInt();//连码
+                sayDoorOpen();
+            }
+            else{
+                //验证指纹失败，语音提示
+                sayWithoutInt();//连码
+                sayVerifyFail();
+            }
+            //进入低功耗
+            esp_restart();
+        }
     }
 }
 
@@ -275,6 +429,115 @@ static void App_main_DeleteAdminPassword(void){
     }
 }
 
+static void App_Main_AddUserPassword(void){
+    //先判断管理员是否存在
+    if(Dri_NVS_FindPassword("admin") != ESP_OK){
+        //管理员不存在
+        sayWithoutInt();//连码
+        sayIllegalOperation();
+        return;
+    }
+    else{
+        //管理员存在,校验管理员身份
+        bool result = App_main_CheckAdmin();
+        if(result){
+            //管理员校验通过，添加普通密码
+            sayWithoutInt();//连码
+            sayInputUserPassword();
+            //获取用户输入内容
+            STATE_T state = App_main_GetUserInput(first_buffer, sizeof(first_buffer));
+            switch(state){
+                case STATE_TIMEOUT:
+                case STATE_TOO_LONG:
+                    sayWithoutInt();//连码
+                    sayRetry();
+                    break;
+                case STATE_OK:
+                    //将用户输入的6位密码作为k，v无所谓
+                    esp_err_t err = Dri_NVS_WriteU8(first_buffer,0);
+                    //将用户密码持久化到flash当中
+                    if(err == ESP_OK){
+                        //添加成功
+                        sayAddUser();
+                        sayWithoutInt();//连码
+                        sayAddSucc();
+                    }
+                    else{
+                        //添加失败
+                        sayWithoutInt();//连码
+                        sayRetry();
+                    }
+                    break;
+                case STATE_M:
+                    sayWithoutInt();//连码
+                    sayIllegalOperation();
+                    break;
+                default:
+                    break;
+
+                
+            }
+        }
+        else{
+            //管理员校验不通过，语音提示，校验失败
+            sayWithoutInt();//连码
+            sayVerifyFail();
+        }
+    }
+    App_main_ClearBuf();
+}
+
+static void App_main_DeleteUserPassword(void){
+    //1.先判断管理员是否存在，如果管理员不存在，语音提示，非法操作
+    if(Dri_NVS_FindPassword("admin") != ESP_OK){
+        sayWithoutInt();//连码
+        sayIllegalOperation();
+        return;
+    }else{
+        
+        //2.管理员存在，校验管理员身份，校验通过，提示用户输入普通密码，校验不通过，语音提示，校验失败，
+        bool result = App_main_CheckAdmin();
+        if(result){
+            //3.校验通过，提示用户输入普通密码，校验通过，删除普通密码，校验不通过，语音提示，校验失败，
+            sayWithoutInt();//连码
+            sayInputUserPassword();
+            STATE_T state = App_main_GetUserInput(first_buffer, sizeof(first_buffer));
+            switch(state){
+                case STATE_TIMEOUT:
+                case STATE_TOO_LONG:
+                    sayWithoutInt();//连码
+                    sayRetry();
+                    break;
+                case STATE_OK:
+                    //将用户输入的6位密码作为k，v无所谓
+                    esp_err_t err = Dri_NVS_Delete(first_buffer);
+                    if(err == ESP_OK){
+                        //删除成功
+                        sayDelUser();
+                        sayWithoutInt();//连码
+                        sayDelSucc();
+                    }
+                    else{
+                        //删除失败
+                        sayWithoutInt();//连码
+                        sayDelFail();
+                    }
+                    break;
+                case STATE_M:
+                    sayWithoutInt();//连码
+                    sayIllegalOperation();
+                    break;
+                default:
+                    break;
+            }
+        }else{
+            //管理员校验不通过，语音提示，校验失败
+            sayWithoutInt();//连码
+            sayVerifyFail();
+        }
+    }
+    App_main_ClearBuf();
+}
 //校验管理员身份
 static bool App_main_CheckAdmin(void){
     sayWithoutInt();//连码
@@ -308,4 +571,19 @@ static bool App_main_CheckAdmin(void){
     }
     App_main_ClearBuf();
     return false;
+}
+
+static void App_main_OpenDoor(char buf[]){
+    esp_err_t err = Dri_NVS_FindPassword(buf);
+    if(err == ESP_OK){
+        //密码存在，开门成功
+        Int_BDR6120_OpenLock();
+        sayWithoutInt();//连码
+        sayDoorOpen();
+    }
+    else{
+        //密码不存在，开门失败
+        sayWithoutInt();//连码
+        sayVerifyFail();
+    }
 }

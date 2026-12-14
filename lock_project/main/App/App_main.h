@@ -8,6 +8,8 @@
 #include "esp_log.h"
 #include "string.h"
 #include "esp_err.h"
+#include "Int_FPM383.h"
+
 
 typedef enum{
     //超时
@@ -28,4 +30,7 @@ STATE_T App_main_GetUserInput(char input_buf[], size_t capacity);
 
 //3.根据用户输入内容，做出判断要么开门，要么
 void App_Main_Handler(char buf[]);
+
+//4.任务二
+void App_Main_finger_Handler(void);
 #endif

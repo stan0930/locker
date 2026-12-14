@@ -3,18 +3,34 @@
 #include "freertos/task.h"
 #include "esp_log.h"
 #include "string.h"
+#include "int_FPM383.h"
+
+TaskHandle_t task2 = NULL;
 
 #define TAG "main"
 #include <stdio.h>
-
+//按键任务
 void key_scan_task(void *pvParameters);
+//指纹任务
+void finger_scan_task(void *pvParameters);
 void app_main(void){
     App_main_Init();
 
-    //2.创建任务,用于监测用户是否按下按钮！
-    xTaskCreate(key_scan_task, "key_scan_task", 4096, NULL, 5, NULL);
-}
+    Int_WTN6170_SendByte(0xE3);
 
+    //1.初始化FPM383，进入休眠状态
+    Int_FPM383_Init();
+    //2.测试FPM383
+    Int_FPM383_Test();
+    //再次休眠
+    Int_FPM383_Sleep();
+    //3.创建任务,用于监测用户是否按下按钮！
+    xTaskCreate(key_scan_task, "key_scan_task", 4096, NULL, 5, NULL);
+
+    //4.创建任务,用于检测用户手
+    xTaskCreate(finger_scan_task, "finger_scan_task", 4096, NULL, 5, &task2);
+}
+//按键扫描
 void key_scan_task(void *pvParameters){
     //用户输入的内容
     char user_input[50]={0};
@@ -45,3 +61,16 @@ void key_scan_task(void *pvParameters){
         vTaskDelay(50);
     }
 }
+
+//指纹扫描
+void finger_scan_task(void *pvParameters){
+    uint32_t val = 0;
+    //此任务：添加指纹，删除指纹，验证指纹
+
+    while(1){
+        App_Main_finger_Handler();
+
+        vTaskDelay(50);
+    }
+}
+
