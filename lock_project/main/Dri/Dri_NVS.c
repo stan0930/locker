@@ -35,8 +35,14 @@ esp_err_t Dri_NVS_ReadStr(char * key, char buf[],size_t buf_len){
     return ret;
 }
 
-esp_err_t Dri_NVS_WriteU8(char * key, uint8_t val){
+esp_err_t Dri_NVS_WriteU8(char *key, uint8_t val)
+{
     esp_err_t ret = nvs_set_u8(nvs_handle1, key, val);
+
+    if (ret == ESP_OK) {
+        ret = nvs_commit(nvs_handle1);
+    }
+
     return ret;
 }
 
@@ -58,7 +64,7 @@ esp_err_t Dri_NVS_DeleteAll(void){
     return ret;
 }
 
-esp_err_t Dri_NVS_FindPassword(char * key){
+esp_err_t Dri_NVS_FindKey(char * key){
     esp_err_t ret = nvs_find_key(nvs_handle1, key, NULL);
     return ret;
 }

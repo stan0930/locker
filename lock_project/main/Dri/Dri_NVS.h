@@ -18,6 +18,6 @@ esp_err_t Dri_NVS_Delete(char * key);
 esp_err_t Dri_NVS_DeleteAll(void);
 
 //5.查找密码的方法
-esp_err_t Dri_NVS_FindPassword(char * key);
+esp_err_t Dri_NVS_FindKey(char * key);
 
 #endif

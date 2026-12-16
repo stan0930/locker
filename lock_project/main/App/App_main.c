@@ -290,7 +290,7 @@ static void App_main_AddAdminPassword(void){
     //1.先判断是否已有管理员密码
     //2.没有，进行语音提示，并进行添加操作，提示用户输入两次管理员密码，两次输入内容一致，才会把用户输入的密码添加到NVS中，
     //3.已有，不能进行添加管理员密码，语音提示，管理员已满！
-    esp_err_t err = Dri_NVS_FindPassword("admin");
+    esp_err_t err = Dri_NVS_FindKey("admin");
     if(err == ESP_OK){
         sayWithoutInt();//连码
         sayAdminfull();
@@ -394,7 +394,7 @@ static void App_main_DeleteAdminPassword(void){
     //1.管理员密码不存在，语音提示，非法操作
     //2.管理员密码存在，提示用户输入管理员密码，
     //3.根据用户输入密码与flash当中已有管理员密码进行对比，
-    esp_err_t err = Dri_NVS_FindPassword("admin");
+    esp_err_t err = Dri_NVS_FindKey("admin");
     if(err == ESP_ERR_NVS_NOT_FOUND){
         sayWithoutInt();//连码
         sayIllegalOperation();
@@ -431,7 +431,7 @@ static void App_main_DeleteAdminPassword(void){
 
 static void App_Main_AddUserPassword(void){
     //先判断管理员是否存在
-    if(Dri_NVS_FindPassword("admin") != ESP_OK){
+    if(Dri_NVS_FindKey("admin") != ESP_OK){
         //管理员不存在
         sayWithoutInt();//连码
         sayIllegalOperation();
@@ -489,7 +489,7 @@ static void App_Main_AddUserPassword(void){
 
 static void App_main_DeleteUserPassword(void){
     //1.先判断管理员是否存在，如果管理员不存在，语音提示，非法操作
-    if(Dri_NVS_FindPassword("admin") != ESP_OK){
+    if(Dri_NVS_FindKey("admin") != ESP_OK){
         sayWithoutInt();//连码
         sayIllegalOperation();
         return;
@@ -574,7 +574,7 @@ static bool App_main_CheckAdmin(void){
 }
 
 static void App_main_OpenDoor(char buf[]){
-    esp_err_t err = Dri_NVS_FindPassword(buf);
+    esp_err_t err = Dri_NVS_FindKey(buf);
     if(err == ESP_OK){
         //密码存在，开门成功
         Int_BDR6120_OpenLock();

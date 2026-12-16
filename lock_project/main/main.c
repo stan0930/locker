@@ -4,17 +4,26 @@
 #include "esp_log.h"
 #include "string.h"
 #include "int_FPM383.h"
+#include "App_Ble.h"
+#include <stdio.h>
+#define TAG "main"
+
 
 TaskHandle_t task2 = NULL;
 
-#define TAG "main"
-#include <stdio.h>
+
+
+
 //按键任务
 void key_scan_task(void *pvParameters);
 //指纹任务
 void finger_scan_task(void *pvParameters);
 void app_main(void){
+
     App_main_Init();
+
+    //初始化蓝牙
+    App_Ble_Init();//有先后初始化顺序
 
     Int_WTN6170_SendByte(0xE3);
 
